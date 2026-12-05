@@ -14,9 +14,11 @@ import { useAccount } from "../context/AccountContext";
 import { PagePreview } from "../components/PagePreview";
 import { MangaEditor } from "../components/MangaEditor";
 import { chineseDateTime, parseTimestamp } from "../lib/dates";
+import { authorPath } from "../lib/manga";
 import {
   detailHistoryState,
   getDetailViewState,
+  isAuthorRouteState,
   isLibraryRouteState,
   mangaRouteState,
 } from "../lib/navigation";
@@ -84,9 +86,11 @@ export function Detail() {
     chapters.reverse();
   }
   const fromLibrary = isLibraryRouteState(location.state);
-  const readerRouteState = mangaRouteState(m.id, fromLibrary);
+  const fromAuthor = isAuthorRouteState(location.state);
+  const readerRouteState = mangaRouteState(m.id, fromLibrary || fromAuthor);
+  const backLabel = fromAuthor ? "返回作者" : "返回书架";
   function returnToLibrary() {
-    if (fromLibrary) {
+    if (fromLibrary || fromAuthor) {
       navigate(-1);
       return;
     }
@@ -114,7 +118,7 @@ export function Detail() {
     <>
       <button ref={backButton} className="back-link" onClick={returnToLibrary}>
         <ArrowLeft size={17} />
-        返回书架
+        {backLabel}
       </button>
       <section className="detail-hero">
         <div className="detail-cover">
@@ -131,8 +135,8 @@ export function Detail() {
             {m.author ? (
               <Link
                 className="author-link"
-                to={`/?author=${encodeURIComponent(m.author)}`}
-                aria-label={`在书架中筛选作者 ${m.author}`}
+                to={authorPath(m.author)}
+                aria-label={`查看作者 ${m.author}`}
               >
                 {m.author}
               </Link>
@@ -258,7 +262,7 @@ export function Detail() {
       >
         <button className="detail-floating-back" onClick={returnToLibrary}>
           <ArrowLeft size={17} />
-          返回书架
+          {backLabel}
         </button>
         <button
           className="detail-floating-top"

@@ -5,18 +5,54 @@ import {
   Moon,
   LogOut,
   Settings2,
+  Check,
   ChevronRight,
   Languages,
+  Layers,
   LockKeyhole,
   Info,
 } from "lucide-react";
 import { useAccount } from "../context/AccountContext";
+import { api, json } from "../lib/api";
 import { TranslationSettings } from "../components/TranslationSettings";
 import { Sheet } from "../components/Sheet";
 import { About } from "../components/About";
 import { PasswordForm } from "../components/PasswordForm";
 import { settingsRouteState } from "../lib/navigation";
 import type { AppTheme } from "../lib/theme";
+import type { AuthorCoverOrder } from "../types";
+
+const coverOrderOptions: {
+  value: AuthorCoverOrder;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "updated",
+    label: "最近更新优先",
+    description: "将最近更新的漫画排在最前面",
+  },
+  {
+    value: "created",
+    label: "最近导入优先",
+    description: "将最近导入书架的漫画排在最前面",
+  },
+  {
+    value: "title",
+    label: "作品名称优先",
+    description: "按当前标题语言的字母顺序排列",
+  },
+  {
+    value: "count",
+    label: "话数最多优先",
+    description: "将章节话数最多的漫画排在最前面",
+  },
+  {
+    value: "pages",
+    label: "页数最多优先",
+    description: "将总页数最多的漫画排在最前面",
+  },
+];
 
 export function SettingsPage({
   theme,
@@ -29,10 +65,22 @@ export function SettingsPage({
 }) {
   const { user, setUser } = useAccount();
   const [dialog, setDialog] = useState<
-    "translation" | "password" | "about" | null
+    "coverOrder" | "translation" | "password" | "about" | null
   >(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
+  const currentCoverOrderLabel =
+    coverOrderOptions.find((option) => option.value === user.authorCoverOrder)
+      ?.label || "最近更新优先";
+  function saveCoverOrder(nextOrder: AuthorCoverOrder) {
+    setError("");
+    setUser({ ...user, authorCoverOrder: nextOrder });
+    setDialog(null);
+    void api(
+      "/account/preferences",
+      json("PATCH", { authorCoverOrder: nextOrder }),
+    ).catch((saveError) => setError((saveError as Error).message));
+  }
   return (
     <>
       <section className="page-heading settings-heading">
@@ -70,6 +118,18 @@ export function SettingsPage({
               </button>
             </div>
           </div>
+          <button
+            className="settings-row"
+            onClick={() => setDialog("coverOrder")}
+            aria-haspopup="dialog"
+          >
+            <Layers size={20} aria-hidden="true" />
+            <span>作者堆叠封面默认顺序</span>
+            <small className="settings-row-value">
+              {currentCoverOrderLabel}
+            </small>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
           {user.isAdmin && (
             <button
               className="settings-row"
@@ -135,6 +195,43 @@ export function SettingsPage({
           </p>
         )}
       </div>
+      {dialog === "coverOrder" && (
+        <Sheet
+          title="作者堆叠封面默认顺序"
+          className="account-sheet"
+          onClose={() => setDialog(null)}
+        >
+          <p className="muted">
+            当作者未指定置顶封面作品时，按以下顺序将作品排在堆叠最前面。
+          </p>
+          <div
+            className="filter-options settings-choice-options"
+            role="listbox"
+            aria-label="作者堆叠封面默认顺序"
+          >
+            {coverOrderOptions.map((option) => {
+              const selected = user.authorCoverOrder === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => saveCoverOrder(option.value)}
+                >
+                  <span className="filter-option-main">
+                    <span className="filter-option-name">{option.label}</span>
+                    <small className="filter-option-aliases">
+                      {option.description}
+                    </small>
+                  </span>
+                  {selected && <Check size={18} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </Sheet>
+      )}
       {dialog === "translation" && user.isAdmin && (
         <Sheet title="DeepSeek 翻译设置" onClose={() => setDialog(null)}>
           <TranslationSettings key={user.id} userId={user.id} />

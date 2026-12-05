@@ -34,6 +34,9 @@ type UserPreferencesRow = {
   library_sort: string | null;
   library_ascending: number | null;
   title_language: "ja" | "zh" | null;
+  author_sort: string | null;
+  author_ascending: number | null;
+  author_cover_order: string | null;
 };
 type UserWithPreferences = UserRow & Partial<UserPreferencesRow>;
 const librarySort = z.enum([
@@ -44,13 +47,38 @@ const librarySort = z.enum([
   "created",
   "updated",
 ]);
+const authorSort = z.enum([
+  "name",
+  "works",
+  "chapters",
+  "pages",
+  "created",
+  "updated",
+]);
+const authorCoverOrder = z.enum([
+  "updated",
+  "created",
+  "title",
+  "count",
+  "pages",
+]);
 export const publicUser = (user: UserWithPreferences) => {
   const joinedPreferences = Object.hasOwn(user, "library_sort");
   const preferences = joinedPreferences
     ? user
     : (db
         .prepare(
-          "SELECT library_sort,library_ascending,title_language FROM user_preferences WHERE user_id=?",
+          `
+          SELECT
+            library_sort,
+            library_ascending,
+            title_language,
+            author_sort,
+            author_ascending,
+            author_cover_order
+          FROM user_preferences
+          WHERE user_id = ?
+          `,
         )
         .get(user.id) as UserPreferencesRow | undefined);
   return {
@@ -64,6 +92,12 @@ export const publicUser = (user: UserWithPreferences) => {
       preferences?.library_ascending == null
         ? true
         : !!preferences.library_ascending,
+    authorSort: preferences?.author_sort || "name",
+    authorAscending:
+      preferences?.author_ascending == null
+        ? true
+        : !!preferences.author_ascending,
+    authorCoverOrder: preferences?.author_cover_order || "updated",
   };
 };
 const cookie = {
@@ -79,7 +113,10 @@ const sessionUser = db.prepare(`
     u.*,
     p.library_sort,
     p.library_ascending,
-    p.title_language
+    p.title_language,
+    p.author_sort,
+    p.author_ascending,
+    p.author_cover_order
   FROM users u
   JOIN sessions s ON s.user_id = u.id
   LEFT JOIN user_preferences p ON p.user_id = u.id
@@ -221,25 +258,40 @@ accountRoutes.patch(
         sort: librarySort.optional(),
         ascending: z.boolean().optional(),
         titleLanguage: z.enum(["ja", "zh"]).optional(),
+        authorSort: authorSort.optional(),
+        authorAscending: z.boolean().optional(),
+        authorCoverOrder: authorCoverOrder.optional(),
       })
       .parse(req.body);
     const current = publicUser(res.locals.userRow);
     db.prepare(
       `
       INSERT INTO user_preferences (
-        user_id, library_sort, library_ascending, title_language
+        user_id,
+        library_sort,
+        library_ascending,
+        title_language,
+        author_sort,
+        author_ascending,
+        author_cover_order
       )
-      VALUES (?,?,?,?)
+      VALUES (?,?,?,?,?,?,?)
       ON CONFLICT(user_id) DO UPDATE SET
         library_sort = excluded.library_sort,
         library_ascending = excluded.library_ascending,
-        title_language = excluded.title_language
+        title_language = excluded.title_language,
+        author_sort = excluded.author_sort,
+        author_ascending = excluded.author_ascending,
+        author_cover_order = excluded.author_cover_order
       `,
     ).run(
       res.locals.user.id,
       input.sort ?? current.librarySort,
       Number(input.ascending ?? current.libraryAscending),
       input.titleLanguage ?? current.titleLanguage,
+      input.authorSort ?? current.authorSort,
+      Number(input.authorAscending ?? current.authorAscending),
+      input.authorCoverOrder ?? current.authorCoverOrder,
     );
     res.json({ ok: true });
   },

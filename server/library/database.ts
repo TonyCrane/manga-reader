@@ -138,7 +138,29 @@ db.exec(`
     library_ascending INTEGER NOT NULL DEFAULT 1
       CHECK (library_ascending IN (0, 1)),
     title_language TEXT NOT NULL DEFAULT 'ja'
-      CHECK (title_language IN ('ja', 'zh'))
+      CHECK (title_language IN ('ja', 'zh')),
+    author_sort TEXT NOT NULL DEFAULT 'name'
+      CHECK (
+        author_sort IN (
+          'name', 'works', 'chapters', 'pages', 'created', 'updated'
+        )
+      ),
+    author_ascending INTEGER NOT NULL DEFAULT 1
+      CHECK (author_ascending IN (0, 1)),
+    author_cover_order TEXT NOT NULL DEFAULT 'updated'
+      CHECK (
+        author_cover_order IN (
+          'updated', 'created', 'title', 'count', 'pages'
+        )
+      )
+  );
+
+  CREATE TABLE IF NOT EXISTS author_profiles (
+    name TEXT PRIMARY KEY,
+    aliases TEXT NOT NULL DEFAULT '[]',
+    links TEXT NOT NULL DEFAULT '[]',
+    cover_manga_id TEXT REFERENCES manga(id) ON DELETE SET NULL,
+    updated TEXT DEFAULT CURRENT_TIMESTAMP
   );
 
   CREATE TABLE IF NOT EXISTS source_users (
@@ -189,6 +211,35 @@ if (!preferenceColumns.some((column) => column.name === "title_language")) {
       CHECK (title_language IN ('ja', 'zh'))
   `);
 }
+if (!preferenceColumns.some((column) => column.name === "author_sort")) {
+  db.exec(`
+    ALTER TABLE user_preferences
+    ADD COLUMN author_sort TEXT NOT NULL DEFAULT 'name'
+      CHECK (
+        author_sort IN (
+          'name', 'works', 'chapters', 'pages', 'created', 'updated'
+        )
+      )
+  `);
+}
+if (!preferenceColumns.some((column) => column.name === "author_ascending")) {
+  db.exec(`
+    ALTER TABLE user_preferences
+    ADD COLUMN author_ascending INTEGER NOT NULL DEFAULT 1
+      CHECK (author_ascending IN (0, 1))
+  `);
+}
+if (!preferenceColumns.some((column) => column.name === "author_cover_order")) {
+  db.exec(`
+    ALTER TABLE user_preferences
+    ADD COLUMN author_cover_order TEXT NOT NULL DEFAULT 'updated'
+      CHECK (
+        author_cover_order IN (
+          'updated', 'created', 'title', 'count', 'pages'
+        )
+      )
+  `);
+}
 
 const preferenceTable = db
   .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name=?")
@@ -211,17 +262,40 @@ if (
         library_ascending INTEGER NOT NULL DEFAULT 1
           CHECK (library_ascending IN (0, 1)),
         title_language TEXT NOT NULL DEFAULT 'ja'
-          CHECK (title_language IN ('ja', 'zh'))
+          CHECK (title_language IN ('ja', 'zh')),
+        author_sort TEXT NOT NULL DEFAULT 'name'
+          CHECK (
+            author_sort IN (
+              'name', 'works', 'chapters', 'pages', 'created', 'updated'
+            )
+          ),
+        author_ascending INTEGER NOT NULL DEFAULT 1
+          CHECK (author_ascending IN (0, 1)),
+        author_cover_order TEXT NOT NULL DEFAULT 'updated'
+          CHECK (
+            author_cover_order IN (
+              'updated', 'created', 'title', 'count', 'pages'
+            )
+          )
       );
 
       INSERT INTO user_preferences_next (
-        user_id, library_sort, library_ascending, title_language
+        user_id,
+        library_sort,
+        library_ascending,
+        title_language,
+        author_sort,
+        author_ascending,
+        author_cover_order
       )
       SELECT
         user_id,
         CASE library_sort WHEN 'published' THEN 'updated' ELSE library_sort END,
         library_ascending,
-        title_language
+        title_language,
+        author_sort,
+        author_ascending,
+        author_cover_order
       FROM user_preferences;
 
       DROP TABLE user_preferences;
@@ -319,9 +393,11 @@ if (interruptedJobs.changes) {
 const mangaSummary = `
   SELECT
     m.*,
+    COALESCE(ap.aliases, '[]') AS authorAliases,
     COUNT(c.id) AS chapterCount,
     COALESCE(SUM(c.page_count), 0) AS pageCount
   FROM manga m
+  LEFT JOIN author_profiles ap ON ap.name = m.author
   LEFT JOIN chapters c ON c.manga_id = m.id
 `;
 
@@ -333,6 +409,7 @@ type MangaRow = {
   scanned_title: string | null;
   title_override: string | null;
   author: string;
+  authorAliases: string;
   tags: string;
   manual_tags: number;
   split_pages: number;
@@ -344,7 +421,11 @@ type MangaRow = {
 };
 
 function parseManga(manga: MangaRow) {
-  return { ...manga, tags: JSON.parse(manga.tags) as string[] };
+  return {
+    ...manga,
+    tags: JSON.parse(manga.tags) as string[],
+    authorAliases: JSON.parse(manga.authorAliases || "[]") as string[],
+  };
 }
 
 const mangaListStatement = db.prepare(`

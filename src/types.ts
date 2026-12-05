@@ -27,6 +27,7 @@ export interface Manga {
   created: string;
   manual_tags: number;
   author: string;
+  authorAliases?: string[];
   updated: string;
   tags: string[];
   chapterCount: number;
@@ -34,6 +35,49 @@ export interface Manga {
   split_pages: number;
   cover: string | null;
   chapters: Chapter[];
+}
+
+export interface AuthorLink {
+  id: string;
+  url: string;
+  title: string;
+  icon: string | null;
+}
+
+export interface AuthorCoverItem {
+  id: string;
+  title: string;
+  title_zh: string;
+}
+
+export interface AuthorSummary {
+  name: string;
+  aliases: string[];
+  links: AuthorLink[];
+  coverMangaId: string | null;
+  workCount: number;
+  chapterCount: number;
+  pageCount: number;
+  latestCreated: string;
+  latestUpdated: string;
+  tags: string[];
+  covers: AuthorCoverItem[];
+}
+
+export interface AuthorsResponse {
+  authors: AuthorSummary[];
+  unauthoredCount: number;
+}
+
+export interface AuthorDetail extends AuthorSummary {
+  manga: Manga[];
+}
+
+export interface ParsedLinkMetadata {
+  url: string;
+  title: string;
+  icon: string | null;
+  parsed: boolean;
 }
 
 export interface Source {
@@ -61,6 +105,12 @@ export interface Job {
 export type LibrarySort =
   "title" | "author" | "count" | "pages" | "created" | "updated";
 
+export type AuthorSort =
+  "name" | "works" | "chapters" | "pages" | "created" | "updated";
+
+export type AuthorCoverOrder =
+  "updated" | "created" | "title" | "count" | "pages";
+
 export interface User {
   id: string;
   email: string;
@@ -69,6 +119,9 @@ export interface User {
   titleLanguage: "ja" | "zh";
   librarySort: LibrarySort;
   libraryAscending: boolean;
+  authorSort: AuthorSort;
+  authorAscending: boolean;
+  authorCoverOrder: AuthorCoverOrder;
 }
 
 export type VersionInfo = {

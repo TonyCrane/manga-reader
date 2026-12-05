@@ -2,6 +2,15 @@ export type LibraryRouteState = {
   origin: "library";
 };
 
+export type AuthorsRouteState = {
+  origin: "authors";
+};
+
+export type AuthorRouteState = {
+  origin: "author";
+  authorName: string;
+};
+
 export type MangaRouteState = {
   origin: "manga";
   mangaId: string;
@@ -17,7 +26,8 @@ export type DetailViewState = {
 };
 
 type DetailHistoryState = {
-  origin?: "library";
+  origin?: "library" | "author";
+  authorName?: string;
   detailView: DetailViewState;
 };
 
@@ -28,6 +38,17 @@ export type SettingsRouteState = {
 export const libraryRouteState: LibraryRouteState = {
   origin: "library",
 };
+
+export const authorsRouteState: AuthorsRouteState = {
+  origin: "authors",
+};
+
+export function authorRouteState(authorName: string): AuthorRouteState {
+  return {
+    origin: "author",
+    authorName,
+  };
+}
 
 export const settingsRouteState: SettingsRouteState = {
   origin: "settings",
@@ -48,6 +69,12 @@ export function detailHistoryState(
   state: unknown,
   detailView: DetailViewState,
 ): DetailHistoryState {
+  if (isAuthorRouteState(state)) {
+    return {
+      ...state,
+      detailView,
+    };
+  }
   return {
     ...(isLibraryRouteState(state) ? libraryRouteState : {}),
     detailView,
@@ -96,6 +123,28 @@ export function isLibraryRouteState(
     state !== null &&
     "origin" in state &&
     state.origin === "library"
+  );
+}
+
+export function isAuthorsRouteState(
+  state: unknown,
+): state is AuthorsRouteState {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "origin" in state &&
+    state.origin === "authors"
+  );
+}
+
+export function isAuthorRouteState(state: unknown): state is AuthorRouteState {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "origin" in state &&
+    state.origin === "author" &&
+    "authorName" in state &&
+    typeof state.authorName === "string"
   );
 }
 

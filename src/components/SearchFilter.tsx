@@ -15,12 +15,14 @@ export function SearchFilter({
   label,
   options,
   optionCounts,
+  optionAliases,
   value,
   onChange,
 }: {
   label: string;
   options: string[];
   optionCounts?: ReadonlyMap<string, number>;
+  optionAliases?: ReadonlyMap<string, string[]>;
   value: string;
   onChange: (v: string) => void;
 }) {
@@ -31,11 +33,14 @@ export function SearchFilter({
     const terms = normalizedSearch(query).split(/\s+/).filter(Boolean);
     return options
       .filter((option) => {
-        const name = normalizedSearch(option);
-        return terms.every((term) => name.includes(term));
+        const aliases = optionAliases?.get(option) || [];
+        const candidates = [option, ...aliases].map(normalizedSearch);
+        return terms.every((term) =>
+          candidates.some((candidate) => candidate.includes(term)),
+        );
       })
       .sort(optionCollator.compare);
-  }, [options, query]);
+  }, [optionAliases, options, query]);
   const unit = label === "作者" ? "位作者" : `项${label}`;
 
   function close() {
@@ -104,25 +109,35 @@ export function SearchFilter({
               <span className="filter-option-name">全部{label}</span>
               {!value && <Check size={18} />}
             </button>
-            {matches.map((option) => (
-              <button
-                key={option}
-                type="button"
-                role="option"
-                aria-selected={value === option}
-                onClick={() => choose(option)}
-              >
-                <span className="filter-option-name">{option}</span>
-                <span className="filter-option-meta">
-                  {optionCounts?.has(option) && (
-                    <span className="filter-option-count">
-                      {optionCounts.get(option)} 部
-                    </span>
-                  )}
-                  {value === option && <Check size={18} />}
-                </span>
-              </button>
-            ))}
+            {matches.map((option) => {
+              const aliases = optionAliases?.get(option) || [];
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="option"
+                  aria-selected={value === option}
+                  onClick={() => choose(option)}
+                >
+                  <span className="filter-option-main">
+                    <span className="filter-option-name">{option}</span>
+                    {aliases.length > 0 && (
+                      <small className="filter-option-aliases">
+                        {aliases.join(" · ")}
+                      </small>
+                    )}
+                  </span>
+                  <span className="filter-option-meta">
+                    {optionCounts?.has(option) && (
+                      <span className="filter-option-count">
+                        {optionCounts.get(option)} 部
+                      </span>
+                    )}
+                    {value === option && <Check size={18} />}
+                  </span>
+                </button>
+              );
+            })}
             {!matches.length && (
               <p className="filter-options-empty">没有匹配的{label}</p>
             )}

@@ -4,13 +4,17 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 import { BookOpen, Settings } from "lucide-react";
 import { AccountContext } from "./context/AccountContext";
 import { api, json } from "./lib/api";
+import { getLibraryView, subscribeLibraryView } from "./lib/libraryView";
 import { applyTheme, normalizeTheme } from "./lib/theme";
 import type { AppConfig, User } from "./types";
+import { AuthorDetail } from "./pages/AuthorDetail";
+import { Authors } from "./pages/Authors";
 import { Library } from "./pages/Library";
 import { SettingsPage } from "./pages/Settings";
 import { SystemSettings } from "./pages/SystemSettings";
@@ -28,7 +32,14 @@ export default function App() {
   const [theme, setTheme] = useState(() =>
     normalizeTheme(localStorage.getItem("theme")),
   );
+  const [libraryView, setLibraryView] = useState(() => getLibraryView());
   const navigate = useNavigate();
+  const routeLocation = useLocation();
+  const inLibrarySection =
+    routeLocation.pathname === "/" ||
+    routeLocation.pathname === "/authors" ||
+    routeLocation.pathname.startsWith("/authors/");
+  useEffect(() => subscribeLibraryView(setLibraryView), []);
   useEffect(() => {
     const normalized = normalizeTheme(theme);
     applyTheme(normalized);
@@ -125,7 +136,11 @@ export default function App() {
               <>
                 <footer className="bottom-nav">
                   <nav>
-                    <NavLink to="/" end>
+                    <NavLink
+                      to={libraryView === "authors" ? "/authors" : "/"}
+                      end
+                      className={inLibrarySection ? "active" : undefined}
+                    >
                       <BookOpen size={18} />
                       书架
                     </NavLink>
@@ -138,6 +153,8 @@ export default function App() {
                 <main className="app-main">
                   <Routes>
                     <Route path="/" element={<Library />} />
+                    <Route path="/authors" element={<Authors />} />
+                    <Route path="/authors/:name" element={<AuthorDetail />} />
                     <Route path="/manga/:id" element={<Detail />} />
                     <Route
                       path="/settings"

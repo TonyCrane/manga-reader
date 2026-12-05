@@ -10,6 +10,7 @@ import {
   requirePasswordChanged,
 } from "./auth/session";
 import { processedDir } from "./library/database";
+import { authorRoutes } from "./routes/authors";
 import { danglingRoutes } from "./routes/dangling";
 import { mangaRoutes } from "./routes/manga";
 import { sourceRoutes } from "./routes/sources";
@@ -79,6 +80,7 @@ export function createApp() {
   app.use(["/api/sources", "/api/jobs", "/api/directories"], requireAdmin);
   app.use("/api/storage", requireAdmin, storageRoutes);
   app.use("/api/dangling", requireAdmin, danglingRoutes);
+  app.use("/api", authorRoutes);
   app.use("/api", mangaRoutes);
   app.use("/api", sourceRoutes);
 
