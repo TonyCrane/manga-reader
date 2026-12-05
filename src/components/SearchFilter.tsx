@@ -62,8 +62,12 @@ export function SearchFilter({
           <div className="input-icon filter-search">
             <Search size={18} />
             <input
+              type="search"
               aria-label={`搜索${label}`}
               placeholder={`搜索${label}`}
+              enterKeyHint="search"
+              autoCapitalize="none"
+              autoCorrect="off"
               autoComplete="off"
               spellCheck={false}
               value={query}

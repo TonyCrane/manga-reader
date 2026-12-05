@@ -121,7 +121,11 @@ export function UserManagement({
               <input
                 type="email"
                 name="email"
+                inputMode="email"
+                autoCapitalize="none"
+                autoCorrect="off"
                 autoComplete="off"
+                enterKeyHint="next"
                 required
                 maxLength={254}
               />

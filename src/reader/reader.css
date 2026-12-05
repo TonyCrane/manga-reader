@@ -71,7 +71,7 @@ body.reading.reader-menu-open {
   border: 3px solid #ffffff2b;
   border-top-color: #d8deeb;
   border-radius: 50%;
-  animation: reader-spin 900ms linear infinite;
+  animation: reader-spin 750ms linear infinite;
 }
 @keyframes reader-spin {
   to {
@@ -83,7 +83,7 @@ body.reading.reader-menu-open {
 }
 .page-number {
   position: absolute;
-  bottom: calc(10px + env(safe-area-inset-bottom));
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 11px;
@@ -102,9 +102,7 @@ body.reading.reader-menu-open {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top))
-    max(18px, env(safe-area-inset-right)) 30px
-    max(14px, env(safe-area-inset-left));
+  padding: 14px 18px 30px 14px;
   background: linear-gradient(#000e, #000a, transparent);
 }
 .reader-top strong {
@@ -122,10 +120,10 @@ body.reading.reader-menu-open {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 22px max(20px, env(safe-area-inset-left))
-    calc(16px + env(safe-area-inset-bottom));
+  padding: 20px 20px 16px;
   background: #11131aef;
   backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
   border-top: 1px solid #ffffff0c;
 }
 .progress-row {
@@ -172,7 +170,7 @@ body.reading.reader-menu-open {
   max-width: 640px;
 }
 .reader .sheet header {
-  padding-bottom: 20px;
+  padding-bottom: 12px;
 }
 .reader .sheet header h2 {
   font-size: 21px;
@@ -214,6 +212,7 @@ body.reading.reader-menu-open {
   padding: 3px;
   display: flex;
   align-items: center;
+  transition: background-color 180ms var(--ease-out);
 }
 .switch span {
   display: block;
@@ -221,7 +220,7 @@ body.reading.reader-menu-open {
   height: 22px;
   border-radius: 50%;
   background: #fff;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 200ms var(--ease-out);
 }
 .switch.on {
   background: #32a9ef;
@@ -257,23 +256,35 @@ body.reading.reader-menu-open {
 .reader-toast {
   position: absolute;
   left: 50%;
-  top: calc(80px + env(safe-area-inset-top));
-  transform: translateX(-50%);
+  top: 72px;
+  transform: translate3d(-50%, -8px, 0) scale(0.96);
   max-width: 85%;
   border-radius: 22px;
   padding: 10px 18px;
   font-size: 12px;
   background: #282b36da;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  opacity: 0;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+.reader-toast[data-visible="true"] {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 220ms var(--ease-out);
 }
 .reader-menu-access {
   position: absolute;
   right: 8px;
-  bottom: calc(8px + env(safe-area-inset-bottom));
+  bottom: 8px;
   color: #aaa;
   background: #0007;
   border-radius: 5px;
@@ -338,20 +349,35 @@ body.reading.reader-menu-open {
   padding: 3px 6px;
   color: #ddd;
 }
+@keyframes sheet-in-right {
+  from {
+    opacity: 0.5;
+    translate: 28px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
 @media (orientation: landscape) {
   .reader .sheet-motion {
     left: auto;
     right: 0;
     top: 0;
     bottom: 0;
-    transform: translate3d(0, var(--sheet-drag-y, 0px), 0);
+    transform: none;
     width: 360px;
   }
   .reader .sheet-inner {
     height: 100%;
     max-height: 100dvh;
     border-radius: 16px 0 0 16px;
+    animation: sheet-in-right 230ms var(--ease-drawer);
+  }
+  .reader .sheet-top {
     padding-top: 18px;
+    cursor: default;
+    touch-action: auto;
   }
   .reader .sheet-drag-fill {
     display: none;
@@ -382,7 +408,7 @@ body.reading.reader-menu-open {
     gap: 7px;
   }
   .reader-top {
-    padding-top: max(8px, env(safe-area-inset-top));
+    padding-top: 8px;
   }
   .reader-top small {
     display: none;
@@ -392,6 +418,7 @@ body.reading.reader-menu-open {
   .reader-controls,
   .reader-toast {
     backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     background: #171923;
   }
 }
@@ -404,13 +431,22 @@ body.reading.reader-menu-open {
   justify-content: center;
   will-change: transform;
 }
+.page-frame[data-direction="-1"] {
+  transform: translate3d(100%, 0, 0);
+}
+.page-frame[data-direction="0"] {
+  transform: translate3d(0, 0, 0);
+}
+.page-frame[data-direction="1"] {
+  transform: translate3d(-100%, 0, 0);
+}
 .reader-top,
 .reader-controls {
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
+    transform 190ms var(--ease-out),
+    opacity 140ms ease;
 }
 .reader-top {
   transform: translateY(-100%);
@@ -423,6 +459,9 @@ body.reading.reader-menu-open {
   transform: translateY(0);
   opacity: 1;
   pointer-events: auto;
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 180ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
   .reader-spinner {
@@ -432,6 +471,10 @@ body.reading.reader-menu-open {
   .reader-controls {
     transform: none;
   }
+  .reader-toast,
+  .reader-toast[data-visible="true"] {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .spread.double .reader-image:first-child img {
@@ -439,4 +482,26 @@ body.reading.reader-menu-open {
 }
 .spread.double .reader-image:last-child img {
   object-position: left center;
+}
+@media (display-mode: standalone) {
+  .reader-controls {
+    padding-bottom: 24px;
+  }
+  .page-number {
+    bottom: 18px;
+  }
+  .reader-menu-access {
+    bottom: 18px;
+  }
+  .scroll-reader {
+    padding-bottom: 20px;
+  }
+  .reader .sheet-body {
+    padding-bottom: 32px;
+  }
+}
+@media (display-mode: standalone) and (max-width: 600px) and (orientation: portrait) {
+  .page-frame {
+    padding-bottom: 56px;
+  }
 }

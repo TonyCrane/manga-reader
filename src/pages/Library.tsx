@@ -473,8 +473,12 @@ export function Library() {
         <div className="input-icon search">
           <Search size={19} />
           <input
+            type="search"
             aria-label="搜索漫画"
             placeholder="搜索漫画名称"
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
             value={search}
             onChange={(e) => changeSearch(e.target.value)}
           />

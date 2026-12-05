@@ -15,7 +15,14 @@
   --accent: #279fe8;
   --accent-soft: #eaf6ff;
   --shadow: 0 12px 36px #25395509;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   color-scheme: light;
+}
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 * {
   box-sizing: border-box;
@@ -28,15 +35,31 @@ input,
 select {
   font: inherit;
 }
-button,
-a,
-input,
-select {
-  -webkit-tap-highlight-color: transparent;
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 button,
-a {
+a,
+[role="button"],
+select,
+label {
   touch-action: manipulation;
+}
+button,
+[role="button"],
+.bottom-nav a,
+.manga-card,
+.chapter-card,
+.preview-page,
+.settings-row,
+.tag-chip,
+.primary,
+.soft-button,
+.danger-button {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 button {
   cursor: pointer;
@@ -54,10 +77,27 @@ a {
   color: inherit;
   text-decoration: none;
 }
+button,
+.primary,
+.soft-button,
+.danger-button,
+.icon,
+.tag-link,
+.untagged-filter {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
 button:active,
 .primary:active,
-.soft-button:active {
+.soft-button:active,
+.danger-button:active {
   transform: scale(0.98);
+}
+button:disabled:active {
+  transform: none;
 }
 button:focus-visible,
 a:focus-visible {
@@ -80,6 +120,25 @@ select {
 }
 input {
   width: 100%;
+}
+input[type="datetime-local"],
+input[type="date"],
+input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 43px;
+  padding: 0 12px;
+  line-height: 1.4;
+  text-align: left;
+}
+input[type="datetime-local"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
 }
 select {
   cursor: pointer;
@@ -360,6 +419,9 @@ a svg {
   padding: 0;
   text-align: left;
 }
+.manga-select:active {
+  transform: none;
+}
 .cover {
   aspect-ratio: 3/4;
   border-radius: 10px;
@@ -367,6 +429,10 @@ a svg {
   background: var(--soft);
   position: relative;
   box-shadow: 0 4px 12px #00000007;
+  transition: transform 150ms var(--ease-out);
+}
+.manga-card:active .cover {
+  transform: scale(0.975);
 }
 .manga-select.selected .cover {
   outline: 3px solid var(--accent);
@@ -377,7 +443,7 @@ a svg {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 220ms var(--ease-out);
 }
 .cover-open {
   display: flex;
@@ -714,6 +780,7 @@ a svg {
 .dangling-list {
   max-height: 480px;
   overflow: auto;
+  overscroll-behavior: contain;
   padding-bottom: 4px;
 }
 .dangling-group h3 {
@@ -873,7 +940,7 @@ progress::-webkit-progress-value {
   margin: 0;
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 .sheet::backdrop {
   background: transparent;
@@ -892,20 +959,43 @@ progress::-webkit-progress-value {
   z-index: 1;
   bottom: 0;
   left: 50%;
-  transform: translate3d(-50%, var(--sheet-drag-y, 0px), 0);
+  transform: translate3d(-50%, 0, 0);
   width: min(100%, 620px);
 }
 .sheet-inner {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-height: 88dvh;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   background: var(--surface);
-  padding: 12px 28px calc(28px + env(safe-area-inset-bottom));
   border-radius: 23px 23px 0 0;
   box-shadow: 0 -10px 80px #0002;
-  animation: sheet-in 230ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: sheet-in 230ms var(--ease-drawer);
+}
+.sheet-top {
+  flex-shrink: 0;
+  padding: 12px 28px 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.sheet-top:active {
+  cursor: grabbing;
+}
+.sheet-top button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 28px 28px;
 }
 .sheet-drag-fill {
   position: absolute;
@@ -933,12 +1023,6 @@ progress::-webkit-progress-value {
   height: 24px;
   margin: -6px 0 0;
   padding-top: 6px;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.sheet-drag-region:active {
-  cursor: grabbing;
 }
 .handle {
   height: 4px;
@@ -966,6 +1050,7 @@ progress::-webkit-progress-value {
   margin-top: 15px;
   max-height: 260px;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .directory-browser > div {
   display: flex;
@@ -995,7 +1080,7 @@ progress::-webkit-progress-value {
 .detail-floating-actions {
   position: fixed;
   z-index: 9;
-  top: calc(32px + env(safe-area-inset-top));
+  top: 24px;
   left: max(5vw, calc((100vw - 1280px) / 2));
   display: flex;
   align-items: center;
@@ -1005,13 +1090,16 @@ progress::-webkit-progress-value {
   transform: translate3d(0, -8px, 0) scale(0.97);
   transform-origin: top left;
   transition:
-    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 150ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
 .detail-floating-actions[data-visible="true"] {
   opacity: 1;
   pointer-events: auto;
   transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 210ms var(--ease-out);
 }
 .detail-floating-actions > button {
   display: inline-flex;
@@ -1114,6 +1202,14 @@ progress::-webkit-progress-value {
   border-radius: 10px;
   padding: 21px;
   background: var(--surface);
+  transition:
+    transform 140ms var(--ease-out),
+    border-color 160ms ease,
+    background-color 140ms ease;
+}
+.chapter-card:active {
+  transform: scale(0.985);
+  background: var(--soft);
 }
 .chapter-number {
   flex-shrink: 0;
@@ -1277,6 +1373,24 @@ form h3 {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+@media (max-width: 960px) {
+  .library-toolbar {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .filters {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .filters > .tag-control {
+    flex: 1 1 220px;
+    max-width: none;
+  }
+}
 @media (max-width: 900px) {
   .settings-layout {
     grid-template-columns: 1fr;
@@ -1299,8 +1413,8 @@ form h3 {
 }
 @media (max-width: 600px) {
   .app-header {
-    height: calc(75px + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 20px 0;
+    height: 75px;
+    padding: 0 20px;
     justify-content: space-between;
     gap: 15px;
   }
@@ -1320,8 +1434,8 @@ form h3 {
   .app-main {
     width: auto;
     margin: 0 20px;
-    padding: calc(30px + env(safe-area-inset-top)) 0 55px;
-    min-height: calc(100dvh - 157px);
+    padding: 28px 0 96px;
+    min-height: 100dvh;
   }
   h1 {
     font-size: 27px;
@@ -1492,9 +1606,12 @@ form h3 {
     font-size: 11px;
   }
   .sheet-inner {
+    max-height: 91dvh;
+  }
+  .sheet-top,
+  .sheet-body {
     padding-left: 20px;
     padding-right: 20px;
-    max-height: 91dvh;
   }
   .detail-hero {
     gap: 20px;
@@ -1616,11 +1733,11 @@ form h3 {
 }
 @media (max-width: 600px) {
   .app-header {
-    height: calc(64px + env(safe-area-inset-top));
+    height: 64px;
     justify-content: flex-start;
   }
   .app-main {
-    min-height: calc(100dvh - 64px - env(safe-area-inset-top));
+    min-height: 100dvh;
   }
 }
 @media (max-width: 600px) {
@@ -1637,7 +1754,7 @@ form h3 {
   right: 0;
   background: var(--surface);
   border-top: 1px solid var(--line);
-  padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 20px;
 }
 .bottom-nav nav {
   display: flex;
@@ -1655,13 +1772,21 @@ form h3 {
   min-height: 44px;
   min-width: 80px;
   border-radius: 9px;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.bottom-nav a:active {
+  transform: scale(0.96);
 }
 .bottom-nav a.active {
   color: var(--accent);
   background: var(--accent-soft);
 }
 .app-main {
-  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  padding-top: 40px;
+  padding-bottom: 96px;
   min-height: 100dvh;
 }
 .tag-input {
@@ -1835,6 +1960,7 @@ form h3 {
   margin-top: 10px;
   max-height: 55dvh;
   overflow: auto;
+  overscroll-behavior: contain;
   border-top: 1px solid var(--line);
 }
 .filter-options button {
@@ -1889,7 +2015,8 @@ form h3 {
     gap: 44px;
   }
   .app-main {
-    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    padding-top: 28px;
+    padding-bottom: 96px;
   }
 }
 .password-required {
@@ -1982,6 +2109,7 @@ form > .admin-checkbox {
   margin: 20px 0 0;
   max-height: 300px;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .visibility-picker legend {
   font-size: 14px;
@@ -2030,6 +2158,7 @@ form > .admin-checkbox {
   flex-direction: column;
   max-height: 240px;
   overflow: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -2125,11 +2254,14 @@ form > .admin-checkbox {
 .account-sheet .sheet-motion {
   max-width: 420px;
 }
-.account-sheet .sheet-inner {
-  padding: 10px 22px calc(22px + env(safe-area-inset-bottom));
+.account-sheet .sheet-top {
+  padding: 10px 22px 8px;
+}
+.account-sheet .sheet-body {
+  padding: 0 22px 22px;
 }
 .account-sheet header {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
 }
 .account-sheet .muted {
   margin-bottom: 8px;
@@ -2261,6 +2393,10 @@ form > .admin-checkbox {
   margin-bottom: 8px;
   overflow: hidden;
   border-radius: 5px;
+  transition: transform 140ms var(--ease-out);
+}
+.preview-page:active .preview-image {
+  transform: scale(0.96);
 }
 .preview-image img {
   width: 100%;
@@ -2310,6 +2446,9 @@ form > .admin-checkbox {
   padding: 18px 22px;
   text-align: left;
   font-size: 14px;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 .settings-group > .settings-row + .settings-row {
   border-top: 1px solid var(--line);
@@ -2450,6 +2589,11 @@ form > .admin-checkbox {
   border-radius: 6px;
   font-size: 13px;
   color: var(--muted);
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
 }
 .theme-switch button[aria-pressed="true"] {
   background: var(--surface);
@@ -2464,4 +2608,18 @@ form > .admin-checkbox {
   border: 0;
   padding: 0;
   margin: 0;
+}
+@media (display-mode: standalone) {
+  .bottom-nav {
+    padding-bottom: 22px;
+  }
+  .app-main {
+    padding-bottom: 112px;
+  }
+  .sheet-body {
+    padding-bottom: 36px;
+  }
+  .account-sheet .sheet-body {
+    padding-bottom: 32px;
+  }
 }

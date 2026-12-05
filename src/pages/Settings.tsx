@@ -16,14 +16,15 @@ import { Sheet } from "../components/Sheet";
 import { About } from "../components/About";
 import { PasswordForm } from "../components/PasswordForm";
 import { settingsRouteState } from "../lib/navigation";
+import type { AppTheme } from "../lib/theme";
 
 export function SettingsPage({
   theme,
   setTheme,
   onLogout,
 }: {
-  theme: string;
-  setTheme: (theme: string) => void;
+  theme: AppTheme;
+  setTheme: (theme: AppTheme) => void;
   onLogout: () => Promise<void>;
 }) {
   const { user, setUser } = useAccount();

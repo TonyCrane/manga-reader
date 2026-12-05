@@ -68,6 +68,9 @@ export function TagInput({
           value={input}
           maxLength={80}
           placeholder={placeholder}
+          enterKeyHint="done"
+          autoCapitalize="none"
+          autoCorrect="off"
           onFocus={() => setOpen(true)}
           onChange={(event) => {
             setInput(event.target.value);
@@ -126,7 +129,7 @@ export function TagInput({
                 role="option"
                 id={`${listId}-${index}`}
                 aria-selected={index === active}
-                onMouseDown={(event) => event.preventDefault()}
+                onPointerDown={(event) => event.preventDefault()}
                 onClick={() => add(tag)}
               >
                 {tag}

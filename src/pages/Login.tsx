@@ -46,7 +46,11 @@ export function Login({
           <input
             type="email"
             name="email"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
             autoComplete="username"
+            enterKeyHint="next"
             required
             maxLength={254}
           />
@@ -57,6 +61,7 @@ export function Login({
             type="password"
             name="password"
             autoComplete={setup ? "new-password" : "current-password"}
+            enterKeyHint={setup ? "next" : "go"}
             required
             minLength={8}
             maxLength={128}
@@ -69,6 +74,7 @@ export function Login({
               type="password"
               name="confirm"
               autoComplete="new-password"
+              enterKeyHint="go"
               required
               minLength={8}
               maxLength={128}

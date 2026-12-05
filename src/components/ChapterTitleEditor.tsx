@@ -50,7 +50,7 @@ export function ChapterTitleEditor({
 
   function changePage(nextPage: number) {
     setPageIndex(nextPage);
-    summary.current?.closest(".sheet-inner")?.scrollTo({ top: 0 });
+    summary.current?.closest(".sheet-body")?.scrollTo({ top: 0 });
   }
 
   function requestClose() {

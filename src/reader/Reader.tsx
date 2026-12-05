@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   useLocation,
   useNavigate,
@@ -19,6 +26,7 @@ import { Sheet } from "../components/Sheet";
 import { spreads, spreadIndex } from "./pagination";
 import { useGestures } from "./useGestures";
 import { isMangaRouteState } from "../lib/navigation";
+import { restoreCurrentThemeColor, setThemeColorMeta } from "../lib/theme";
 import "./reader.css";
 
 type Preferences = {
@@ -82,8 +90,13 @@ export function Reader() {
     landscapePagePreferences,
   );
   const [shifted, setShifted] = useState(false);
-  const [landscape, setLandscape] = useState(() => innerWidth > innerHeight);
+  const [landscape, setLandscape] = useState(
+    () =>
+      matchMedia("(orientation: landscape)").matches ||
+      innerWidth > innerHeight,
+  );
   const [toast, setToast] = useState("");
+  const [toastText, setToastText] = useState("");
   const stage = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const lastChapter = useRef(chapterId);
@@ -155,16 +168,19 @@ export function Reader() {
     );
   }, [landscapePagesByManga]);
   useEffect(() => {
-    const onResize = () => setLandscape(innerWidth > innerHeight);
-    window.addEventListener("resize", onResize);
+    const query = matchMedia("(orientation: landscape)");
+    const update = () =>
+      setLandscape(query.matches || innerWidth > innerHeight);
+    update();
+    query.addEventListener("change", update);
+    window.addEventListener("resize", update);
     document.body.classList.add("reading");
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const old = meta?.getAttribute("content");
-    meta?.setAttribute("content", "#000000");
+    setThemeColorMeta("#000000");
     return () => {
-      window.removeEventListener("resize", onResize);
+      query.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
       document.body.classList.remove("reading");
-      meta?.setAttribute("content", old || "#f8f9fc");
+      restoreCurrentThemeColor();
     };
   }, []);
   useEffect(() => {
@@ -172,9 +188,7 @@ export function Reader() {
     const color = menu ? "#101118" : "#000000";
     document.documentElement.classList.toggle(className, menu);
     document.body.classList.toggle(className, menu);
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", color);
+    setThemeColorMeta(color);
     return () => {
       document.documentElement.classList.remove(className);
       document.body.classList.remove(className);
@@ -182,6 +196,7 @@ export function Reader() {
   }, [menu]);
   useEffect(() => {
     if (toast) {
+      setToastText(toast);
       const timer = setTimeout(() => setToast(""), 2200);
       return () => clearTimeout(timer);
     }
@@ -252,22 +267,22 @@ export function Reader() {
         : [direction > 0 ? 0 : neighbor.pages.length - 1],
     };
   }
-  const { view, drag, reset } = useGestures(
+  const { reset } = useGestures(
     stage,
     !!chapter && prefs.mode === "manga" && !sheet,
     turn,
     () => setMenu((v) => !v),
     () => {
-      if (landscape) {
+      if (double) {
         setShifted((v) => !v);
         setToast(shifted ? "已切换为 1 / 2 配对" : "已切换为 2 / 3 配对");
       }
     },
     (direction) => adjacent(direction) !== null,
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     reset();
-  }, [page, chapterId, landscape, prefs.mode, landscapePages, shifted]);
+  }, [reset, page, chapterId, landscape, prefs.mode, landscapePages, shifted]);
   useEffect(() => {
     preloadedImages.current.clear();
   }, [id, prefs.mode, prefs.quality]);
@@ -493,20 +508,13 @@ export function Reader() {
             <div
               key={direction}
               className="page-frame"
+              data-direction={direction}
               aria-hidden={direction !== 0}
               inert={direction !== 0}
-              style={{
-                transform: `translate3d(calc(${-direction * 100}% + ${drag}px),0,0)`,
-              }}
             >
               <div
                 className={`spread ${double ? "double" : ""}`}
-                style={{
-                  transform:
-                    direction === 0
-                      ? `translate3d(${view.x}px,${view.y}px,0) scale(${view.scale})`
-                      : undefined,
-                }}
+                data-active-spread={direction === 0 ? "true" : undefined}
               >
                 {[...frame.indices]
                   .reverse()
@@ -576,11 +584,14 @@ export function Reader() {
           {chapter.pages.length}
         </div>
       )}
-      {toast && (
-        <div className="reader-toast" role="status">
-          {toast}
-        </div>
-      )}
+      <div
+        className="reader-toast"
+        role="status"
+        aria-live="polite"
+        data-visible={Boolean(toast)}
+      >
+        {toastText}
+      </div>
       <>
         <header
           className="reader-top"

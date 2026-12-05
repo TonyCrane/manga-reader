@@ -69,7 +69,7 @@ export function Sheet({
     if (!el) {
       return;
     }
-    el.style.setProperty("--sheet-drag-y", `${value}px`);
+    el.style.transform = `translate3d(-50%, ${value}px, 0)`;
     const progress = Math.min(1, Math.max(0, value / panelHeight.current));
     ref.current?.style.setProperty(
       "--sheet-backdrop-opacity",
@@ -79,7 +79,7 @@ export function Sheet({
 
   function clearOffset() {
     offset.current = 0;
-    panel.current?.style.removeProperty("--sheet-drag-y");
+    panel.current?.style.removeProperty("transform");
     panel.current?.style.removeProperty("will-change");
     ref.current?.style.removeProperty("--sheet-backdrop-opacity");
   }
@@ -153,6 +153,15 @@ export function Sheet({
 
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || closing.current) {
+      return;
+    }
+    if ((event.target as HTMLElement).closest("button")) {
+      return;
+    }
+    if (
+      ref.current?.closest(".reader") &&
+      matchMedia("(orientation: landscape)").matches
+    ) {
       return;
     }
     stopAnimation();
@@ -248,23 +257,24 @@ export function Sheet({
       <div ref={panel} className="sheet-motion">
         <div className="sheet-inner">
           <div
-            className="sheet-drag-region"
-            aria-hidden="true"
+            className="sheet-top"
             onPointerDown={startDrag}
             onPointerMove={moveDrag}
             onPointerUp={finishDrag}
             onPointerCancel={cancelDrag}
             onLostPointerCapture={cancelDrag}
           >
-            <div className="handle" />
+            <div className="sheet-drag-region" aria-hidden="true">
+              <div className="handle" />
+            </div>
+            <header>
+              <h2 id={titleId}>{title}</h2>
+              <button className="icon" aria-label="关闭" onClick={onClose}>
+                <X size={22} />
+              </button>
+            </header>
           </div>
-          <header>
-            <h2 id={titleId}>{title}</h2>
-            <button className="icon" aria-label="关闭" onClick={onClose}>
-              <X size={22} />
-            </button>
-          </header>
-          {children}
+          <div className="sheet-body">{children}</div>
         </div>
         <div className="sheet-drag-fill" aria-hidden="true" />
       </div>
