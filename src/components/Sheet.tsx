@@ -34,6 +34,47 @@ function projectedOffset(offset: number, velocity: number) {
   );
 }
 
+function canScrollAxis(
+  el: HTMLElement,
+  axis: "x" | "y",
+  delta: number,
+): boolean {
+  const style = getComputedStyle(el);
+  const overflow = axis === "y" ? style.overflowY : style.overflowX;
+  if (overflow !== "auto" && overflow !== "scroll") {
+    return false;
+  }
+  const scrollSize = axis === "y" ? el.scrollHeight : el.scrollWidth;
+  const clientSize = axis === "y" ? el.clientHeight : el.clientWidth;
+  if (scrollSize <= clientSize + 1) {
+    return false;
+  }
+  const scrollPos = axis === "y" ? el.scrollTop : el.scrollLeft;
+  if (delta < 0) {
+    return scrollPos > 0;
+  }
+  if (delta > 0) {
+    return scrollPos + clientSize < scrollSize - 1;
+  }
+  return true;
+}
+
+function hasScrollableAncestor(
+  target: EventTarget | null,
+  boundary: HTMLElement,
+  axis: "x" | "y",
+  delta: number,
+): boolean {
+  let node = target instanceof Element ? target : null;
+  while (node && node !== boundary) {
+    if (node instanceof HTMLElement && canScrollAxis(node, axis, delta)) {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
 export function Sheet({
   title,
   className = "",
@@ -46,6 +87,7 @@ export function Sheet({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
   const offset = useRef(0);
@@ -71,17 +113,16 @@ export function Sheet({
     }
     el.style.transform = `translate3d(-50%, ${value}px, 0)`;
     const progress = Math.min(1, Math.max(0, value / panelHeight.current));
-    ref.current?.style.setProperty(
-      "--sheet-backdrop-opacity",
-      String(1 - progress),
-    );
+    if (backdrop.current) {
+      backdrop.current.style.opacity = String(1 - progress);
+    }
   }
 
   function clearOffset() {
     offset.current = 0;
     panel.current?.style.removeProperty("transform");
     panel.current?.style.removeProperty("will-change");
-    ref.current?.style.removeProperty("--sheet-backdrop-opacity");
+    backdrop.current?.style.removeProperty("opacity");
   }
 
   function animateTo(
@@ -165,6 +206,9 @@ export function Sheet({
       return;
     }
     stopAnimation();
+    if (backdrop.current) {
+      backdrop.current.style.animation = "none";
+    }
     panelHeight.current = Math.max(1, panel.current?.offsetHeight ?? 1);
     panel.current?.style.setProperty("will-change", "transform");
     drag.current = {
@@ -233,7 +277,62 @@ export function Sheet({
     const el = ref.current!;
     const previous = document.activeElement as HTMLElement;
     el.showModal();
+
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let touchInRange = false;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) {
+        return;
+      }
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      const axis = horizontal ? "x" : "y";
+      const delta = horizontal ? event.deltaX : event.deltaY;
+      if (!hasScrollableAncestor(event.target, el, axis, delta)) {
+        event.preventDefault();
+      }
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        return;
+      }
+      lastTouchX = event.touches[0].clientX;
+      lastTouchY = event.touches[0].clientY;
+      touchInRange =
+        event.target instanceof Element &&
+        Boolean(event.target.closest('input[type="range"]'));
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 1 || touchInRange || drag.current) {
+        return;
+      }
+      const touch = event.touches[0];
+      const deltaX = lastTouchX - touch.clientX;
+      const deltaY = lastTouchY - touch.clientY;
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+      if (deltaX === 0 && deltaY === 0) {
+        return;
+      }
+      const horizontal = Math.abs(deltaX) > Math.abs(deltaY);
+      const axis = horizontal ? "x" : "y";
+      const delta = horizontal ? deltaX : deltaY;
+      if (!hasScrollableAncestor(event.target, el, axis, delta)) {
+        event.preventDefault();
+      }
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+
     return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
       stopAnimation();
       el.close();
       previous?.focus();
@@ -249,11 +348,12 @@ export function Sheet({
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget || e.target === backdrop.current) {
           onClose();
         }
       }}
     >
+      <div ref={backdrop} className="sheet-backdrop" aria-hidden="true" />
       <div ref={panel} className="sheet-motion">
         <div className="sheet-inner">
           <div
