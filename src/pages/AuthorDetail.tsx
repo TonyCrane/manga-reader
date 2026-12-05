@@ -7,7 +7,11 @@ import { MangaCollection } from "../components/MangaCollection";
 import { StackedCover } from "../components/StackedCover";
 import { useAccount } from "../context/AccountContext";
 import { api } from "../lib/api";
-import { authorRouteState, isAuthorsRouteState } from "../lib/navigation";
+import {
+  authorRouteState,
+  isAnyMangaRouteState,
+  isAuthorsRouteState,
+} from "../lib/navigation";
 import type { AuthorDetail as AuthorDetailData } from "../types";
 
 type AuthorDetailBrowserState = {
@@ -100,9 +104,11 @@ export function AuthorDetail() {
   }, [loaded, author, stateKey]);
 
   const fromAuthors = isAuthorsRouteState(location.state);
+  const fromManga = isAnyMangaRouteState(location.state);
+  const backLabel = fromManga ? "返回漫画" : "返回作者列表";
 
   function goBack() {
-    if (fromAuthors) {
+    if (fromAuthors || fromManga) {
       navigate(-1);
       return;
     }
@@ -134,7 +140,7 @@ export function AuthorDetail() {
       <>
         <button className="back-link" onClick={goBack}>
           <ArrowLeft size={17} />
-          返回作者列表
+          {backLabel}
         </button>
         <div className="loading">{error || "作者不存在或无权访问"}</div>
       </>
@@ -145,7 +151,7 @@ export function AuthorDetail() {
     <>
       <button ref={backButton} className="back-link" onClick={goBack}>
         <ArrowLeft size={17} />
-        返回作者列表
+        {backLabel}
       </button>
 
       <section className="detail-hero author-hero">
@@ -271,7 +277,7 @@ export function AuthorDetail() {
       >
         <button className="detail-floating-back" onClick={goBack}>
           <ArrowLeft size={17} />
-          返回作者列表
+          {backLabel}
         </button>
         <button
           className="detail-floating-top"

@@ -165,7 +165,11 @@ export function Authors() {
         </div>
         {user.isAdmin && (
           <div className="page-actions">
-            <Link className="soft-button" to="/settings/system">
+            <Link
+              className="soft-button"
+              to="/settings/system"
+              state={authorsRouteState}
+            >
               管理导入
               <ArrowUpRight size={17} />
             </Link>
@@ -283,7 +287,7 @@ export function Authors() {
           {unauthoredCount > 0 && !search && !selectedTags.length && (
             <p className="author-unauthored-note">
               另有 {unauthoredCount} 部作品未填写作者，可在
-              <Link to="/" onClick={() => saveLibraryView("works")}>
+              <Link to="/" replace onClick={() => saveLibraryView("works")}>
                 作品视图
               </Link>
               查看。
@@ -307,6 +311,7 @@ export function Authors() {
             <Link
               className="primary"
               to="/"
+              replace
               onClick={() => saveLibraryView("works")}
             >
               前往作品视图

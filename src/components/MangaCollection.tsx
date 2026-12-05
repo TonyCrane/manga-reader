@@ -492,7 +492,7 @@ export function MangaCollection({
                   : "暂无已授权的漫画。")}
           </p>
           {showImportLink && user.isAdmin && (
-            <Link className="primary" to="/settings/system">
+            <Link className="primary" to="/settings/system" state={routeState}>
               管理导入
               <ArrowUpRight size={17} />
             </Link>

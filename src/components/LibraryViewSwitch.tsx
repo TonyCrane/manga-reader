@@ -11,6 +11,7 @@ export function LibraryViewSwitch({ active }: { active: LibraryView }) {
     >
       <Link
         to="/"
+        replace
         className={active === "works" ? "active" : undefined}
         aria-current={active === "works" ? "page" : undefined}
         onClick={() => saveLibraryView("works")}
@@ -20,6 +21,7 @@ export function LibraryViewSwitch({ active }: { active: LibraryView }) {
       </Link>
       <Link
         to="/authors"
+        replace
         className={active === "authors" ? "active" : undefined}
         aria-current={active === "authors" ? "page" : undefined}
         onClick={() => saveLibraryView("authors")}

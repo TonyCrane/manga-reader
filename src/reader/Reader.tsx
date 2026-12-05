@@ -450,15 +450,18 @@ export function Reader() {
       document.getElementById(`scroll-${chapterId}-${value}`)?.scrollIntoView();
     }
   }
+  const validMangaOrigin = isMangaRouteState(routeState, id)
+    ? routeState
+    : null;
   function returnToManga() {
-    if (isMangaRouteState(routeState, id)) {
+    if (validMangaOrigin) {
       navigate(-1);
       return;
     }
     navigate(`/manga/${id}`, { replace: true });
   }
   function returnToLibrary() {
-    if (isMangaRouteState(routeState, id) && routeState.libraryBehind) {
+    if (validMangaOrigin?.backOrigin) {
       navigate(-2);
       return;
     }
@@ -468,7 +471,9 @@ export function Reader() {
     return (
       <div className="reader-error">
         {error}
-        <button onClick={returnToLibrary}>返回书架</button>
+        <button onClick={returnToLibrary}>
+          {validMangaOrigin?.backOrigin === "author" ? "返回作者" : "返回书架"}
+        </button>
       </div>
     );
   }

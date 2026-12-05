@@ -89,7 +89,7 @@ export default function App() {
   async function logout() {
     await api("/logout", json("POST", {}));
     setUser(null);
-    navigate("/");
+    navigate("/", { replace: true });
   }
   if (loading) {
     return <div className="loading">正在加载…</div>;
@@ -109,7 +109,7 @@ export default function App() {
         onLogin={(user) => {
           setUser(user);
           setSetup(false);
-          navigate("/");
+          navigate("/", { replace: true });
         }}
       />
     );

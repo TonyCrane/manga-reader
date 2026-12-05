@@ -87,7 +87,9 @@ export function Detail() {
   }
   const fromLibrary = isLibraryRouteState(location.state);
   const fromAuthor = isAuthorRouteState(location.state);
-  const readerRouteState = mangaRouteState(m.id, fromLibrary || fromAuthor);
+  const backOrigin = fromAuthor ? "author" : fromLibrary ? "library" : null;
+  const readerRouteState = mangaRouteState(m.id, backOrigin);
+  const sameAuthorBehind = fromAuthor && location.state.authorName === m.author;
   const backLabel = fromAuthor ? "返回作者" : "返回书架";
   function returnToLibrary() {
     if (fromLibrary || fromAuthor) {
@@ -96,7 +98,7 @@ export function Detail() {
     }
     navigate("/", { replace: true });
   }
-  function saveReaderOrigin() {
+  function saveDetailOrigin() {
     navigate(`${location.pathname}${location.search}${location.hash}`, {
       replace: true,
       state: detailHistoryState(location.state, {
@@ -136,7 +138,25 @@ export function Detail() {
               <Link
                 className="author-link"
                 to={authorPath(m.author)}
+                state={readerRouteState}
                 aria-label={`查看作者 ${m.author}`}
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  ) {
+                    return;
+                  }
+                  if (sameAuthorBehind) {
+                    event.preventDefault();
+                    navigate(-1);
+                    return;
+                  }
+                  saveDetailOrigin();
+                }}
               >
                 {m.author}
               </Link>
@@ -173,7 +193,7 @@ export function Detail() {
                 className="primary"
                 to={`/read/${id}/${m.chapters[0].id}`}
                 state={readerRouteState}
-                onClick={saveReaderOrigin}
+                onClick={saveDetailOrigin}
               >
                 <BookOpen size={18} />
                 开始阅读
@@ -229,7 +249,7 @@ export function Detail() {
             readerRouteState={readerRouteState}
             pageIndex={previewPage}
             onPageIndexChange={setPreviewPage}
-            onReaderOpen={saveReaderOrigin}
+            onReaderOpen={saveDetailOrigin}
           />
         ) : (
           <div className="chapter-grid">
@@ -239,7 +259,7 @@ export function Detail() {
                 to={`/read/${id}/${chapter.id}`}
                 state={readerRouteState}
                 className="chapter-card"
-                onClick={saveReaderOrigin}
+                onClick={saveDetailOrigin}
               >
                 <span className="chapter-number">
                   {String(number).padStart(2, "0")}

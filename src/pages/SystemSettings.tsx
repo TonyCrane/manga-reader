@@ -28,7 +28,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { User } from "../types";
 import { Sheet } from "../components/Sheet";
 import { parseTimestamp } from "../lib/dates";
-import { isSettingsRouteState } from "../lib/navigation";
+import {
+  isAuthorsRouteState,
+  isLibraryRouteState,
+  isSettingsRouteState,
+} from "../lib/navigation";
 
 const modes: Record<string, string> = {
   manual: "指定漫画",
@@ -330,8 +334,12 @@ export function SystemSettings({
       ),
     );
   }
-  function returnToSettings() {
-    if (isSettingsRouteState(location.state)) {
+  const fromSettings = isSettingsRouteState(location.state);
+  const fromLibrary =
+    isLibraryRouteState(location.state) || isAuthorsRouteState(location.state);
+  const backLabel = fromLibrary ? "返回书架" : "返回设置";
+  function returnBack() {
+    if (fromSettings || fromLibrary) {
       navigate(-1);
       return;
     }
@@ -339,9 +347,9 @@ export function SystemSettings({
   }
   return (
     <>
-      <button className="back-link" onClick={returnToSettings}>
+      <button className="back-link" onClick={returnBack}>
         <ArrowLeft size={17} />
-        返回设置
+        {backLabel}
       </button>
       <section className="page-heading">
         <div>

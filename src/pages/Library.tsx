@@ -120,7 +120,11 @@ export function Library() {
               <ListChecks size={17} />
               {selecting ? "完成" : "批量管理"}
             </button>
-            <Link className="soft-button" to="/settings/system">
+            <Link
+              className="soft-button"
+              to="/settings/system"
+              state={libraryRouteState}
+            >
               管理导入
               <ArrowUpRight size={17} />
             </Link>

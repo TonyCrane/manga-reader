@@ -11,10 +11,12 @@ export type AuthorRouteState = {
   authorName: string;
 };
 
+export type MangaBackOrigin = "library" | "author" | null;
+
 export type MangaRouteState = {
   origin: "manga";
   mangaId: string;
-  libraryBehind: boolean;
+  backOrigin: MangaBackOrigin;
 };
 
 export type DetailViewState = {
@@ -56,12 +58,12 @@ export const settingsRouteState: SettingsRouteState = {
 
 export function mangaRouteState(
   mangaId: string,
-  libraryBehind: boolean,
+  backOrigin: MangaBackOrigin,
 ): MangaRouteState {
   return {
     origin: "manga",
     mangaId,
-    libraryBehind,
+    backOrigin,
   };
 }
 
@@ -71,7 +73,8 @@ export function detailHistoryState(
 ): DetailHistoryState {
   if (isAuthorRouteState(state)) {
     return {
-      ...state,
+      origin: "author",
+      authorName: state.authorName,
       detailView,
     };
   }
@@ -148,20 +151,26 @@ export function isAuthorRouteState(state: unknown): state is AuthorRouteState {
   );
 }
 
-export function isMangaRouteState(
-  state: unknown,
-  mangaId: string | undefined,
-): state is MangaRouteState {
+export function isAnyMangaRouteState(state: unknown): state is MangaRouteState {
   return (
     typeof state === "object" &&
     state !== null &&
     "origin" in state &&
     state.origin === "manga" &&
     "mangaId" in state &&
-    state.mangaId === mangaId &&
-    "libraryBehind" in state &&
-    typeof state.libraryBehind === "boolean"
+    typeof state.mangaId === "string" &&
+    "backOrigin" in state &&
+    (state.backOrigin === null ||
+      state.backOrigin === "library" ||
+      state.backOrigin === "author")
   );
+}
+
+export function isMangaRouteState(
+  state: unknown,
+  mangaId: string | undefined,
+): state is MangaRouteState {
+  return isAnyMangaRouteState(state) && state.mangaId === mangaId;
 }
 
 export function isSettingsRouteState(
