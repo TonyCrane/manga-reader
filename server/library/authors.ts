@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { db, mangaList } from "./database";
+import { cacheLinkIcon } from "./linkMetadata";
 
 export type AuthorCoverOrder =
   "updated" | "created" | "title" | "count" | "pages";
@@ -315,4 +316,14 @@ export function saveAuthorProfile(
     JSON.stringify(cleanLinks),
     coverMangaId,
   );
+  for (const link of cleanLinks) {
+    if (!link.icon) {
+      continue;
+    }
+    try {
+      cacheLinkIcon(new URL(link.url), link.icon, false);
+    } catch {
+      // Ignore invalid URLs.
+    }
+  }
 }

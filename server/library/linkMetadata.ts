@@ -1,6 +1,8 @@
 import dns from "node:dns/promises";
 import net from "node:net";
 import sharp from "sharp";
+import { db } from "./database";
+import { requestViaProxy, resolveProxyForUrl } from "../shared/proxyFetch";
 
 export interface ParsedLinkMetadata {
   url: string;
@@ -13,8 +15,8 @@ const maxHtmlBytes = 256 * 1024;
 const maxIconBytes = 256 * 1024;
 const maxIcoDataBytes = 24 * 1024;
 const maxRedirects = 5;
-const fetchTimeoutMs = 5000;
-const iconTimeoutMs = 4000;
+const fetchTimeoutMs = 10000;
+const iconTimeoutMs = 6000;
 
 const browserUserAgent =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
@@ -107,7 +109,15 @@ export function normalizeExternalUrl(raw: string): URL {
   return parsed;
 }
 
-async function assertPublicUrl(url: URL): Promise<void> {
+function isFakeIpRange(ip: string): boolean {
+  if (net.isIP(ip) !== 4) {
+    return false;
+  }
+  const parts = ip.split(".").map(Number);
+  return parts[0] === 198 && (parts[1] === 18 || parts[1] === 19);
+}
+
+async function assertPublicUrl(url: URL, proxied: boolean): Promise<void> {
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (
     !host ||
@@ -124,11 +134,26 @@ async function assertPublicUrl(url: URL): Promise<void> {
     }
     return;
   }
-  const addresses = await dns.lookup(host, { all: true });
+  let addresses: { address: string }[];
+  try {
+    addresses = await dns.lookup(host, { all: true });
+  } catch (error) {
+    // When routing through an outbound proxy, the proxy may resolve DNS remotely.
+    if (proxied) {
+      return;
+    }
+    throw error;
+  }
   if (!addresses.length) {
+    if (proxied) {
+      return;
+    }
     throw new Error("无法解析该域名");
   }
   for (const entry of addresses) {
+    if (proxied && isFakeIpRange(entry.address)) {
+      continue;
+    }
     if (isPrivateIp(entry.address)) {
       throw new Error("不允许访问内网或本地地址");
     }
@@ -142,17 +167,48 @@ async function fetchPublic(
   maxBytes: number,
 ): Promise<{ finalUrl: URL; contentType: string; buffer: Buffer } | null> {
   let current = initialUrl;
+  const headers = {
+    "User-Agent": browserUserAgent,
+    Accept: accept,
+    "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8,en;q=0.7",
+  };
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    await assertPublicUrl(current);
+    const proxy = resolveProxyForUrl(current);
+    await assertPublicUrl(current, Boolean(proxy));
+
+    if (proxy) {
+      const response = await requestViaProxy(current, proxy, {
+        headers,
+        timeoutMs,
+        maxBytes,
+      });
+      if (!response) {
+        return null;
+      }
+      if (
+        response.status >= 300 &&
+        response.status < 400 &&
+        response.location
+      ) {
+        const next = new URL(response.location, current);
+        if (next.protocol !== "http:" && next.protocol !== "https:") {
+          return null;
+        }
+        current = next;
+        continue;
+      }
+      return {
+        finalUrl: current,
+        contentType: response.contentType,
+        buffer: response.buffer,
+      };
+    }
+
     const response = await fetch(current, {
       method: "GET",
       redirect: "manual",
       signal: AbortSignal.timeout(timeoutMs),
-      headers: {
-        "User-Agent": browserUserAgent,
-        Accept: accept,
-        "Accept-Language": "zh-CN,zh;q=0.9,ja;q=0.8,en;q=0.7",
-      },
+      headers,
     });
     if (
       response.status >= 300 &&
@@ -504,13 +560,57 @@ export function fallbackTitleForUrl(url: URL): string {
   return host;
 }
 
+const selectLinkIconStatement = db.prepare(`
+  SELECT icon
+  FROM link_icons
+  WHERE domain = ?
+`);
+
+const upsertLinkIconStatement = db.prepare(`
+  INSERT INTO link_icons (domain, icon, updated)
+  VALUES (?, ?, CURRENT_TIMESTAMP)
+  ON CONFLICT(domain) DO UPDATE SET
+    icon = excluded.icon,
+    updated = CURRENT_TIMESTAMP
+`);
+
+const insertLinkIconIfMissingStatement = db.prepare(`
+  INSERT OR IGNORE INTO link_icons (domain, icon, updated)
+  VALUES (?, ?, CURRENT_TIMESTAMP)
+`);
+
+export function linkIconDomain(url: URL): string {
+  return url.hostname.toLowerCase().replace(/^www\./, "");
+}
+
+export function getCachedLinkIcon(url: URL): string | null {
+  const row = selectLinkIconStatement.get(linkIconDomain(url)) as
+    { icon: string } | undefined;
+  return row?.icon || null;
+}
+
+export function cacheLinkIcon(url: URL, icon: string, overwrite = true) {
+  if (!icon) {
+    return;
+  }
+  const domain = linkIconDomain(url);
+  if (overwrite) {
+    upsertLinkIconStatement.run(domain, icon);
+  } else {
+    insertLinkIconIfMissingStatement.run(domain, icon);
+  }
+}
+
 export async function parseLinkMetadata(
   rawUrl: string,
+  options: { refreshIcon?: boolean } = {},
 ): Promise<ParsedLinkMetadata> {
   const url = normalizeExternalUrl(rawUrl);
-  await assertPublicUrl(url);
+  await assertPublicUrl(url, Boolean(resolveProxyForUrl(url)));
+  const cachedIcon = getCachedLinkIcon(url);
+  const shouldFetchIcon = Boolean(options.refreshIcon) || !cachedIcon;
   let title = "";
-  let icon: string | null = null;
+  let icon: string | null = shouldFetchIcon ? null : cachedIcon;
   let parsed = false;
 
   try {
@@ -527,21 +627,34 @@ export async function parseLinkMetadata(
         title = meta.title.slice(0, 200);
         parsed = true;
       }
-      icon = await fetchIconDataUri(meta.icons);
-      if (icon) {
-        parsed = true;
+      if (shouldFetchIcon) {
+        icon = await fetchIconDataUri(meta.icons);
+        if (icon) {
+          parsed = true;
+        }
       }
     }
   } catch {
     // Fall back to friendly site name below.
   }
 
-  if (!icon) {
+  if (shouldFetchIcon && !icon) {
     try {
-      icon = await fetchIconDataUri([new URL("/favicon.ico", url.origin)]);
+      const host = encodeURIComponent(url.hostname.toLowerCase());
+      icon = await fetchIconDataUri([
+        new URL("/favicon.ico", url.origin),
+        new URL(`https://www.google.com/s2/favicons?domain=${host}&sz=64`),
+        new URL(`https://icons.duckduckgo.com/ip3/${host}.ico`),
+      ]);
     } catch {
       // Ignore fallback favicon failure.
     }
+  }
+
+  if (shouldFetchIcon && icon) {
+    cacheLinkIcon(url, icon, true);
+  } else if (!icon && cachedIcon) {
+    icon = cachedIcon;
   }
 
   return {

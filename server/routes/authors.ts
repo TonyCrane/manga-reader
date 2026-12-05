@@ -68,12 +68,13 @@ function userCoverPrefs(user: {
 }
 
 authorRoutes.post("/authors/parse-link", requireAdmin, async (req, res) => {
-  const { url } = z
+  const { url, refreshIcon } = z
     .object({
       url: z.string().trim().min(1, "请输入链接地址").max(2000, "链接地址过长"),
+      refreshIcon: z.boolean().optional(),
     })
     .parse(req.body);
-  const metadata = await parseLinkMetadata(url);
+  const metadata = await parseLinkMetadata(url, { refreshIcon });
   res.json(metadata);
 });
 

@@ -163,6 +163,12 @@ db.exec(`
     updated TEXT DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS link_icons (
+    domain TEXT PRIMARY KEY,
+    icon TEXT NOT NULL,
+    updated TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+
   CREATE TABLE IF NOT EXISTS source_users (
     source_id TEXT REFERENCES sources(id) ON DELETE CASCADE,
     user_id TEXT REFERENCES users(id) ON DELETE CASCADE,

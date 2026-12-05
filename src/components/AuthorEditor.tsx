@@ -98,7 +98,9 @@ export function AuthorEditor({
       setLinkNotice(
         metadata.parsed
           ? "已解析网页标题与图标，可继续修改标题"
-          : "网页暂无法直接抓取，已使用站点名称，可手动编辑标题",
+          : metadata.icon
+            ? "目标站点开启了访问限制，已自动获取图标并生成标题，可手动修改"
+            : "网页暂无法直接抓取，已使用站点名称，可手动编辑标题",
       );
     } catch (parseError) {
       setError((parseError as Error).message);
@@ -117,7 +119,7 @@ export function AuthorEditor({
     try {
       const metadata = await api<ParsedLinkMetadata>(
         "/authors/parse-link",
-        json("POST", { url: link.url }),
+        json("POST", { url: link.url, refreshIcon: true }),
       );
       setLinks((current) =>
         current.map((item) =>
